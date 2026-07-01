@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>你确定你懂？</title>
+<style>
+:root {
+  --bg: #0d0d12;
+  --bg-card: #16161e;
+  --bg-input: #1c1c28;
+  --text: #e8e8f0;
+  --text-dim: #8888a0;
+  --accent: #f0a040;
+  --accent-dim: #c08030;
+  --green: #4ade80;
+  --yellow: #facc15;
+  --red: #f87171;
+  --border: #2a2a3a;
+  --radius: 12px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px;
+  line-height: 1.7;
+}
+
+.container {
+  width: 100%;
+  max-width: 640px;
+  min-height: 80vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===== Settings ===== */
+.settings-toggle {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  transition: all 0.2s;
+}
+.settings-toggle:hover { color: var(--accent); border-color: var(--accent); }
+
+.settings-panel {
+  display: none;
+  position: fixed;
+  top: 60px;
+  right: 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  width: 320px;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  z-index: 99;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+.settings-panel.show { display: block; }
+.settings-panel label {
+  display: block;
+  font-size: 13px;
+  color: var(--text-dim);
+  margin-bottom: 4px;
+  margin-top: 12px;
+}
+.settings-panel label:first-child { margin-top: 0; }
+.settings-panel input {
+  width: 100%;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+}
+.settings-panel input:focus { outline: none; border-color: var(--accent); }
+.settings-panel select {
+  width: 100%;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.settings-panel select:focus { outline: none; border-color: var(--accent); }
+.settings-panel .hint { font-size: 11px; color: var(--text-dim); margin-top: 4px; }
+.settings-panel button {
+  margin-top: 16px;
+  width: 100%;
+  background: var(--accent);
+  color: #1a1a1a;
+  border: none;
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ===== Step transitions ===== */
+.step {
+  display: none;
+  flex: 1;
+  flex-direction: column;
+  animation: fadeIn 0.4s ease;
+}
+.step.active { display: flex; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== Hook step ===== */
+#step-hook {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  min-height: 70vh;
+}
+.hook-title {
+  font-size: 2.4rem;
+  font-weight: 800;
+  margin-bottom: 16px;
+  letter-spacing: -0.5px;
+}
+.hook-sub {
+  color: var(--text-dim);
+  font-size: 1rem;
+  margin-bottom: 40px;
+}
+.hook-input-wrap {
+  width: 100%;
+  max-width: 480px;
+  position: relative;
+}
+.hook-input {
+  width: 100%;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 16px 20px;
+  border-radius: var(--radius);
+  font-size: 1.05rem;
+  font-family: inherit;
+  text-align: center;
+}
+.hook-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(240,160,64,0.12);
+}
+.hook-input::placeholder { color: var(--text-dim); }
+.hook-btn {
+  width: 100%;
+  max-width: 480px;
+  margin-top: 12px;
+  background: var(--accent);
+  color: #1a1a1a;
+  border: none;
+  padding: 14px;
+  border-radius: var(--radius);
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.hook-btn:hover { background: var(--accent-dim); transform: translateY(-1px); }
+.hook-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+/* ===== Explain step ===== */
+.step-header {
+  margin-bottom: 24px;
+}
+.step-badge {
+  display: inline-block;
+  font-size: 12px;
+  color: var(--accent);
+  border: 1px solid var(--accent-dim);
+  padding: 2px 10px;
+  border-radius: 20px;
+  margin-bottom: 12px;
+}
+.step-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.step-desc {
+  color: var(--text-dim);
+  font-size: 0.95rem;
+  margin-bottom: 20px;
+}
+.concept-tag {
+  display: inline-block;
+  background: rgba(240,160,64,0.12);
+  color: var(--accent);
+  padding: 4px 14px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
+.textarea-wrap { flex: 1; display: flex; flex-direction: column; }
+textarea {
+  width: 100%;
+  flex: 1;
+  min-height: 160px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 16px;
+  border-radius: var(--radius);
+  font-size: 1rem;
+  font-family: inherit;
+  line-height: 1.7;
+  resize: vertical;
+}
+textarea:focus { outline: none; border-color: var(--accent); }
+textarea::placeholder { color: var(--text-dim); }
+
+.btn-primary {
+  align-self: flex-end;
+  margin-top: 16px;
+  background: var(--accent);
+  color: #1a1a1a;
+  border: none;
+  padding: 12px 32px;
+  border-radius: var(--radius);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-primary:hover { background: var(--accent-dim); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ===== Evaluation display ===== */
+.eval-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.eval-item {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.eval-item:last-child { border-bottom: none; }
+.eval-mark { font-size: 1.1rem; margin-right: 8px; }
+.eval-confidence { font-size: 0.85rem; }
+.eval-point {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.eval-detail {
+  color: var(--text-dim);
+  font-size: 0.92rem;
+  margin-top: 4px;
+}
+.eval-gap {
+  margin-top: 16px;
+  padding: 12px 16px;
+  background: rgba(248,113,113,0.08);
+  border-left: 3px solid var(--red);
+  border-radius: 4px;
+  font-size: 0.95rem;
+}
+.eval-gap-label {
+  font-size: 0.8rem;
+  color: var(--red);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.eval-question {
+  margin-top: 16px;
+  padding: 12px 16px;
+  background: rgba(240,160,64,0.08);
+  border-left: 3px solid var(--accent);
+  border-radius: 4px;
+  font-size: 0.95rem;
+}
+
+/* ===== Analogy cards ===== */
+.analogy-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.analogy-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.analogy-card:hover { border-color: var(--accent); }
+.analogy-card.selected {
+  border-color: var(--accent);
+  background: rgba(240,160,64,0.06);
+}
+.analogy-card h4 {
+  font-size: 1.1rem;
+  margin-bottom: 8px;
+}
+.analogy-card .analogy-tag {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  margin-bottom: 8px;
+}
+.analogy-card p { font-size: 0.92rem; color: var(--text-dim); }
+
+/* ===== Report ===== */
+.report {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 32px;
+  margin-bottom: 20px;
+}
+.report-header {
+  text-align: center;
+  margin-bottom: 28px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.report-title {
+  font-size: 1.8rem;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+.report-concept {
+  color: var(--accent);
+  font-size: 1.1rem;
+}
+.report-section {
+  margin-bottom: 24px;
+}
+.report-section-title {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+}
+.report-section-content {
+  font-size: 0.95rem;
+}
+.report-score {
+  display: inline-block;
+  font-size: 1.5rem;
+  font-weight: 800;
+  padding: 8px 24px;
+  border-radius: 8px;
+}
+.score-green { background: rgba(74,222,128,0.12); color: var(--green); }
+.score-yellow { background: rgba(250,204,21,0.12); color: var(--yellow); }
+.score-red { background: rgba(248,113,113,0.12); color: var(--red); }
+
+.report-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+.btn-secondary {
+  background: var(--bg-input);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 12px 24px;
+  border-radius: var(--radius);
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ===== Progress bar ===== */
+.progress {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 24px;
+}
+.progress-dot {
+  flex: 1;
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  transition: background 0.3s;
+}
+.progress-dot.done { background: var(--accent-dim); }
+.progress-dot.active { background: var(--accent); }
+
+/* ===== Loading ===== */
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 200px;
+}
+.loading-dots {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.loading-dot {
+  width: 10px;
+  height: 10px;
+  background: var(--accent);
+  border-radius: 50%;
+  animation: bounce 0.6s infinite alternate;
+}
+.loading-dot:nth-child(2) { animation-delay: 0.2s; }
+.loading-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce {
+  to { transform: translateY(-12px); opacity: 0.4; }
+}
+.loading-text { color: var(--text-dim); font-size: 0.9rem; }
+
+/* ===== Toast ===== */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 12px 24px;
+  border-radius: var(--radius);
+  font-size: 0.9rem;
+  z-index: 200;
+  display: none;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+.toast.show { display: block; animation: fadeIn 0.3s; }
+.toast.error { border-color: var(--red); color: var(--red); }
+
+/* ===== AI response area ===== */
+.ai-response {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 20px;
+  font-size: 0.95rem;
+  line-height: 1.8;
+}
+.ai-response strong { color: var(--accent); }
+.ai-response .analogy-breakdown {
+  margin-top: 12px;
+  padding: 12px;
+  background: var(--bg-input);
+  border-radius: 8px;
+}
+.ai-response .analogy-breakdown .works { color: var(--green); }
+.ai-response .analogy-breakdown .fails { color: var(--red); }
+
+/* ===== Misc ===== */
+.hint-text {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  margin-top: 8px;
+  font-style: italic;
+}
+.divider {
+  height: 1px;
+  background: var(--border);
+  margin: 20px 0;
+}
+.settings-intro {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+.help-toggle {
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--accent);
+  cursor: pointer;
+  text-align: center;
+  padding: 6px;
+}
+.help-toggle:hover { text-decoration: underline; }
+.help-box {
+  display: none;
+  margin-top: 12px;
+  padding: 14px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--text-dim);
+}
+.help-box.show { display: block; }
+.help-box p { margin-bottom: 6px; }
+.help-box strong { color: var(--text); }
+.help-box code {
+  background: var(--bg-card);
+  color: var(--accent);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 11px;
+  word-break: break-all;
+}
+.help-provider { margin-bottom: 8px; }
+.help-divider { height: 1px; background: var(--border); margin: 10px 0; }
+.help-note {
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--text-dim);
+  font-style: italic;
+}
+</style>
+</head>
+<body>
+
+<button class="settings-toggle" onclick="toggleSettings()">⚙</button>
+<div class="settings-panel" id="settingsPanel">
+  <div class="settings-intro">填好下面三项就能用。第一次用看不懂？点最下面的「不知道怎么填？」</div>
+
+  <label>① API 地址</label>
+  <input type="text" id="apiBase" placeholder="例如：https://api.deepseek.com/v1">
+  <div class="hint">你用的大模型服务商给的接口地址，一般以 /v1 结尾。</div>
+
+  <label>② API Key（密钥）</label>
+  <input type="password" id="apiKey" placeholder="例如：sk-xxxxxxxx，从服务商官网领取">
+  <div class="hint">在服务商官网注册后，在「API 密钥」页面能找到，复制粘贴过来即可。</div>
+
+  <label>③ 模型名</label>
+  <input type="text" id="apiModel" placeholder="例如：deepseek-chat">
+  <div class="hint">你要用哪个模型，填它的准确名称（服务商文档里有）。</div>
+
+  <button onclick="saveSettings()">保存</button>
+
+  <div class="help-toggle" onclick="toggleHelp()">💡 不知道怎么填？点这里看例子</div>
+  <div class="help-box" id="helpBox">
+    <p><strong>三步走：</strong></p>
+    <p>1. 挑一个大模型服务商，去官网注册、充点钱、领一个 API Key；</p>
+    <p>2. 在它的文档里找到「API 地址」和「模型名」；</p>
+    <p>3. 把这三样填到上面，保存。</p>
+    <div class="help-divider"></div>
+    <p><strong>常见服务商参考（地址和模型名以官网最新文档为准）：</strong></p>
+    <p class="help-provider">· <strong>DeepSeek</strong>：地址 <code>https://api.deepseek.com/v1</code>，密钥去 platform.deepseek.com</p>
+    <p class="help-provider">· <strong>硅基流动</strong>（聚合多家）：地址 <code>https://api.siliconflow.cn/v1</code>，密钥去 cloud.siliconflow.cn</p>
+    <p class="help-provider">· <strong>月之暗面 Kimi</strong>：地址 <code>https://api.moonshot.cn/v1</code>，密钥去 platform.moonshot.cn</p>
+    <p class="help-provider">· <strong>阿里通义千问</strong>：地址 <code>https://dashscope.aliyuncs.com/compatible-mode/v1</code></p>
+    <p class="help-provider">· <strong>智谱 / OpenAI / 其他</strong>：查各自官网文档的「API 地址」和「模型名」。</p>
+    <p class="help-note">只要服务商支持「OpenAI 兼容格式」就能用（现在国内主流的基本都支持）。模型名一定要填官网文档里那个准确的，差一个字都连不上。</p>
+  </div>
+</div>
+
+<div class="container">
+
+<!-- Step 0: Hook -->
+<div class="step active" id="step-hook">
+  <div class="hook-title">你确定你懂？</div>
+  <div class="hook-sub">输入一个你觉得懂的概念，讲给12岁小孩听听——AI给你出体检报告</div>
+  <div class="hook-input-wrap">
+    <input type="text" class="hook-input" id="conceptInput" placeholder="比如：通货膨胀、做空、复利、量子纠缠…" onkeydown="if(event.key==='Enter')startCheck()">
+    <button class="hook-btn" onclick="startCheck()">来，证明给我看</button>
+  </div>
+</div>
+
+<!-- Step 1: Explain -->
+<div class="step" id="step-explain">
+  <div class="progress" id="progress-explain"></div>
+  <div class="step-header">
+    <span class="step-badge">第 1 步 · 讲</span>
+    <div class="concept-tag" id="concept-tag-1"></div>
+    <div class="step-title">用你自己的话讲讲这个概念</div>
+    <div class="step-desc">假装你在教一个完全不懂数学的12岁小孩。不用管对错，讲就行。</div>
+  </div>
+  <div class="textarea-wrap">
+    <textarea id="explainText" placeholder="开始讲吧……"></textarea>
+    <button class="btn-primary" onclick="submitExplain()">交卷</button>
+  </div>
+</div>
+
+<!-- Step 2: Evaluation -->
+<div class="step" id="step-eval">
+  <div class="progress" id="progress-eval"></div>
+  <div class="step-header">
+    <span class="step-badge">第 2 步 · 体检</span>
+    <div class="concept-tag" id="concept-tag-2"></div>
+    <div class="step-title">AI 判定了你的讲解</div>
+  </div>
+  <div id="evalContent"></div>
+  <div class="step-header" style="margin-top:24px">
+    <div class="step-title" style="font-size:1.2rem">你觉得哪里讲不通？</div>
+    <div class="step-desc">先自己找找卡壳的地方——这比AI告诉你更重要</div>
+  </div>
+  <div class="textarea-wrap">
+    <textarea id="selfGapText" placeholder="你自己觉得哪里讲不通、哪里卡住了？"></textarea>
+    <button class="btn-primary" onclick="submitSelfGap()">继续</button>
+  </div>
+</div>
+
+<!-- Step 3: Fill gap -->
+<div class="step" id="step-fill">
+  <div class="progress" id="progress-fill"></div>
+  <div class="step-header">
+    <span class="step-badge">第 3 步 · 补漏</span>
+    <div class="concept-tag" id="concept-tag-3"></div>
+    <div class="step-title">AI 帮你补上最大缺口</div>
+  </div>
+  <div id="fillContent"></div>
+  <div class="step-header" style="margin-top:24px">
+    <div class="step-title" style="font-size:1.2rem">用你自己的话重讲一遍这个缺口</div>
+    <div class="step-desc">不是复述AI的话，是用自己的话重新组织</div>
+  </div>
+  <div class="textarea-wrap">
+    <textarea id="reexplainText" placeholder="用你自己的话重新讲……"></textarea>
+    <button class="btn-primary" onclick="submitReexplain()">看看过了没</button>
+  </div>
+</div>
+
+<!-- Step 4: Analogy -->
+<div class="step" id="step-analogy">
+  <div class="progress" id="progress-analogy"></div>
+  <div class="step-header">
+    <span class="step-badge">第 4 步 · 类比锁定</span>
+    <div class="concept-tag" id="concept-tag-4"></div>
+    <div class="step-title">选一个最顺手的类比</div>
+    <div class="step-desc">每个类比都有管用的地方和失效的地方——失效点才是关键</div>
+  </div>
+  <div id="analogyContent"></div>
+  <button class="btn-primary" id="analogyConfirm" onclick="submitAnalogyChoice()" disabled style="display:none">就这个了</button>
+</div>
+
+<!-- Step 5: Analogy re-explain -->
+<div class="step" id="step-analogy-test">
+  <div class="progress" id="progress-analogy-test"></div>
+  <div class="step-header">
+    <span class="step-badge">第 4 步 · 锁定</span>
+    <div class="concept-tag" id="concept-tag-5"></div>
+    <div class="step-title">用这个类比重讲一遍</div>
+  </div>
+  <div id="analogyBreakdownContent"></div>
+  <div class="textarea-wrap">
+    <textarea id="analogyReexplainText" placeholder="用选中的类比来组织语言，重新讲一遍这个概念……"></textarea>
+    <button class="btn-primary" onclick="submitAnalogyReexplain()">交卷</button>
+  </div>
+</div>
+
+<!-- Step 6: Summary -->
+<div class="step" id="step-summary">
+  <div class="progress" id="progress-summary"></div>
+  <div class="step-header">
+    <span class="step-badge">收尾</span>
+    <div class="concept-tag" id="concept-tag-6"></div>
+    <div class="step-title">用一句话写下你明天还会重读的总结</div>
+    <div class="step-desc">不是复述步骤，而是你最重要的一个理解</div>
+  </div>
+  <div class="textarea-wrap">
+    <textarea id="summaryText" placeholder="一句话……" style="min-height:80px"></textarea>
+    <button class="btn-primary" onclick="submitSummary()">出报告</button>
+  </div>
+</div>
+
+<!-- Step 7: Report -->
+<div class="step" id="step-report">
+  <div id="reportContent"></div>
+</div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== State =====
+const state = {
+  concept: '',
+  explainText: '',
+  evalResult: null,
+  selfGap: '',
+  fillResult: null,
+  reexplainText: '',
+  reexplainJudge: null,
+  analogies: null,
+  analogyChoice: -1,
+  analogyBreakdown: null,
+  analogyReexplain: '',
+  analogyReexplainJudge: null,
+  summary: '',
+  summaryJudge: null,
+};
+
+const STEP_COUNT = 7;
+
+// ===== Settings =====
+function loadSettings() {
+  return {
+    base: localStorage.getItem('fc_api_base') || '',
+    key: localStorage.getItem('fc_api_key') || '',
+    model: localStorage.getItem('fc_api_model') || '',
+  };
+}
+
+function toggleSettings() {
+  const panel = document.getElementById('settingsPanel');
+  if (!panel.classList.contains('show')) {
+    const s = loadSettings();
+    document.getElementById('apiBase').value = s.base;
+    document.getElementById('apiKey').value = s.key;
+    document.getElementById('apiModel').value = s.model;
+  }
+  panel.classList.toggle('show');
+}
+
+function toggleHelp() {
+  document.getElementById('helpBox').classList.toggle('show');
+}
+
+function saveSettings() {
+  localStorage.setItem('fc_api_base', document.getElementById('apiBase').value.trim());
+  localStorage.setItem('fc_api_key', document.getElementById('apiKey').value.trim());
+  localStorage.setItem('fc_api_model', document.getElementById('apiModel').value.trim());
+  document.getElementById('settingsPanel').classList.remove('show');
+  showToast('设置已保存');
+}
+
+// ===== API =====
+async function callAPI(systemPrompt, userMessage) {
+  const s = loadSettings();
+  if (!s.base || !s.key || !s.model) {
+    throw new Error('请先点右上角⚙设置API地址、Key和模型名');
+  }
+  const url = s.base.replace(/\/+$/, '') + '/chat/completions';
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${s.key}`,
+    },
+    body: JSON.stringify({
+      model: s.model,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userMessage },
+      ],
+      temperature: 0.7,
+    }),
+  });
+  if (!resp.ok) {
+    const errText = await resp.text();
+    throw new Error(`API错误 ${resp.status}: ${errText.slice(0, 200)}`);
+  }
+  const data = await resp.json();
+  return data.choices[0].message.content;
+}
+
+// ===== Toast =====
+function showToast(msg, isError) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isError ? ' error' : '');
+  setTimeout(() => t.className = 'toast', 3000);
+}
+
+// ===== Progress bar =====
+function makeProgress(activeIndex) {
+  let html = '';
+  for (let i = 0; i < STEP_COUNT; i++) {
+    let cls = 'progress-dot';
+    if (i < activeIndex) cls += ' done';
+    else if (i === activeIndex) cls += ' active';
+    html += `<div class="${cls}"></div>`;
+  }
+  return html;
+}
+
+function setProgress(stepId, index) {
+  const el = document.getElementById('progress-' + stepId);
+  if (el) el.innerHTML = makeProgress(index);
+}
+
+// ===== Step navigation =====
+function showStep(id) {
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function setConceptTag(stepSuffix) {
+  const el = document.getElementById('concept-tag-' + stepSuffix);
+  if (el) el.textContent = state.concept;
+}
+
+// ===== Loading helper =====
+function showLoadingIn(el, text) {
+  el.innerHTML = `<div class="loading">
+    <div class="loading-dots"><div class="loading-dot"></div><div class="loading-dot"></div><div class="loading-dot"></div></div>
+    <div class="loading-text">${text || 'AI思考中…'}</div>
+  </div>`;
+}
+
+// ===== Step 0 → 1: Start =====
+function startCheck() {
+  const concept = document.getElementById('conceptInput').value.trim();
+  if (!concept) { showToast('输入一个概念', true); return; }
+  const s = loadSettings();
+  if (!s.base || !s.key || !s.model) {
+    showToast('请先点右上角⚙设置API', true);
+    return;
+  }
+  state.concept = concept;
+  setConceptTag('1');
+  setProgress('explain', 0);
+  showStep('step-explain');
+  document.getElementById('explainText').focus();
+}
+
+// ===== Step 1 → 2: Submit explanation =====
+async function submitExplain() {
+  const text = document.getElementById('explainText').value.trim();
+  if (!text || text.length < 10) {
+    showToast('多写两句，至少让AI有东西判', true);
+    return;
+  }
+  state.explainText = text;
+  showStep('step-eval');
+  setProgress('eval', 1);
+  setConceptTag('2');
+  const content = document.getElementById('evalContent');
+  showLoadingIn(content, 'AI正在逐点判定你的讲解…');
+
+  const sys = `你是一个费曼学习法的评估者。用户会给你一个概念和他对这个概念的解释（假装讲给12岁小孩听）。
+
+你的任务——返回JSON格式：
+{
+  "items": [
+    {
+      "point": "用户讲解中的一个要点（用用户的话概括）",
+      "mark": "✅" 或 "⚠️" 或 "❌",
+      "confidence": "🟢" 或 "🟡" 或 "🔴",
+      "detail": "具体说明：✅=讲对了+补一个没提到的细节；⚠️=指出哪里含糊（因果搞反？省略前提？）+12岁版纠正；❌=错在哪+正确的是什么+为什么会搞混"
+    }
+  ],
+  "biggest_gap": "用户最大的认知缺口（一句话）",
+  "followup_question": "一个追问：'如果有人问你为什么是这样而不是那样，你怎么回答？'（针对用户最薄弱的点）"
+}
+
+判定规则：
+- ✅ 讲对了：确认 + 补一个用户没提到的细节
+- ⚠️ 讲含糊了：指出具体哪里含糊 + 12岁小孩版本的纠正
+- ❌ 讲错了：说清错在哪、正确的是什么、为什么用户会搞混
+
+把握度规则：
+- 🟢 确定：成熟学科的常识性概念
+- 🟡 大概率对：核心逻辑对但具体数字/年份等细节可能有偏差
+- 🔴 把握不大：小众/前沿/有争议的概念
+
+其他规则：
+- 全程大白话，零术语
+- 不给完整正确答案（那是下一步的事）
+- 如果用户完全讲错了，也要先肯定他讲对的部分
+- 涉及数字/日期/费率默认标🟡
+- 必须返回合法JSON，不要加markdown代码块标记`;
+
+  try {
+    const result = await callAPI(sys, `概念：${state.concept}\n\n用户的解释：\n${state.explainText}`);
+    let parsed;
+    try {
+      const clean = result.replace(/```json|```/g, '').trim();
+      parsed = JSON.parse(clean);
+    } catch(e) {
+      // fallback: try to extract JSON
+      const match = result.match(/\{[\s\S]*\}/);
+      if (match) parsed = JSON.parse(match[0]);
+      else throw e;
+    }
+    state.evalResult = parsed;
+    renderEvaluation(parsed);
+  } catch(e) {
+    content.innerHTML = `<div class="eval-card"><div class="eval-gap"><div class="eval-gap-label">出错了</div>${e.message}<br><br>请检查右上角⚙API设置是否正确。</div></div>`;
+  }
+}
+
+function renderEvaluation(data) {
+  const el = document.getElementById('evalContent');
+  let html = '<div class="eval-card">';
+  
+  if (data.items && data.items.length > 0) {
+    data.items.forEach(item => {
+      html += `<div class="eval-item">
+        <div class="eval-point"><span class="eval-mark">${item.mark}</span><span class="eval-confidence">${item.confidence || ''}</span> ${item.point}</div>
+        <div class="eval-detail">${item.detail}</div>
+      </div>`;
+    });
+  }
+  
+  if (data.biggest_gap) {
+    html += `<div class="eval-gap">
+      <div class="eval-gap-label">最大缺口</div>
+      ${data.biggest_gap}
+    </div>`;
+  }
+  
+  if (data.followup_question) {
+    html += `<div class="eval-question">
+      <strong>追问：</strong>${data.followup_question}
+    </div>`;
+  }
+  
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+// ===== Step 2 → 3: Self-gap + Fill =====
+async function submitSelfGap() {
+  const text = document.getElementById('selfGapText').value.trim();
+  state.selfGap = text;
+  showStep('step-fill');
+  setProgress('fill', 2);
+  setConceptTag('3');
+  const content = document.getElementById('fillContent');
+  showLoadingIn(content, 'AI正在补你最大的缺口…');
+
+  const gap = state.evalResult?.biggest_gap || '用户未明确标记';
+  const sys = `你是用户的导师。用户在学习「${state.concept}」，他最大的认知缺口是：${gap}。
+用户自己标记的卡壳点是：${text || '（没有标记）'}
+
+你的任务：用2-3段大白话讲这个缺口（像跟朋友聊天，不是百度百科搬运）。
+- 全程大白话，零术语
+- 不要讲得太完整，留一点让用户自己想
+- 不超过300字
+- 讲完后说"现在用你自己的话重讲一遍这个缺口"
+- 用 <strong> 标签标出关键概念`;
+
+  try {
+    const result = await callAPI(sys, `请补充用户在「${state.concept}」上的最大缺口：${gap}`);
+    state.fillResult = result;
+    content.innerHTML = `<div class="ai-response">${result}</div>`;
+  } catch(e) {
+    content.innerHTML = `<div class="eval-card"><div class="eval-gap"><div class="eval-gap-label">出错了</div>${e.message}</div></div>`;
+  }
+}
+
+// ===== Step 3 → 4: Re-explain + Analogy =====
+async function submitReexplain() {
+  const text = document.getElementById('reexplainText').value.trim();
+  if (!text || text.length < 5) { showToast('写两句再交', true); return; }
+  state.reexplainText = text;
+  showStep('step-analogy');
+  setProgress('analogy', 3);
+  setConceptTag('4');
+  const content = document.getElementById('analogyContent');
+  showLoadingIn(content, 'AI在准备类比…');
+
+  // Judge re-explanation + generate analogies in one call
+  const sys = `用户在学习「${state.concept}」。他刚补完缺口，重新讲了一遍。
+
+你要做两件事，返回JSON：
+{
+  "judge": {
+    "passed": true/false,
+    "feedback": "判断用户重讲是否通过。通过=能用自己的话讲清楚。不需要完美，需要讲得通。给具体反馈。"
+  },
+  "analogies": [
+    {
+      "label": "A",
+      "tag": "日常生活",
+      "title": "类比标题（4-8字）",
+      "description": "这个类比怎么映射概念（2-3句话）",
+      "works": "✅ 哪里管用（具体说）",
+      "fails": "❌ 哪里失效（具体说，会误导人的地方）"
+    },
+    {
+      "label": "B",
+      "tag": "成人经验",
+      "title": "类比标题（4-8字）",
+      "description": "这个类比怎么映射概念（2-3句话）",
+      "works": "✅ 哪里管用",
+      "fails": "❌ 哪里失效"
+    }
+  ]
+}
+
+规则：
+- 类比A来自日常生活（做饭、开车、天气、家庭等）
+- 类比B来自成人经验（工作、花钱、管时间、用人等）
+- 每个类比必须标明失效点
+- 全程大白话
+- 必须返回合法JSON`;
+
+  try {
+    const result = await callAPI(sys, `用户的重讲：\n${text}`);
+    let parsed;
+    try {
+      const clean = result.replace(/```json|```/g, '').trim();
+      parsed = JSON.parse(clean);
+    } catch(e) {
+      const match = result.match(/\{[\s\S]*\}/);
+      if (match) parsed = JSON.parse(match[0]);
+      else throw e;
+    }
+    state.reexplainJudge = parsed.judge;
+    state.analogies = parsed.analogies;
+    renderAnalogies(parsed);
+  } catch(e) {
+    content.innerHTML = `<div class="eval-card"><div class="eval-gap"><div class="eval-gap-label">出错了</div>${e.message}</div></div>`;
+  }
+}
+
+function renderAnalogies(data) {
+  const el = document.getElementById('analogyContent');
+  let html = '';
+
+  // Show judge feedback
+  if (data.judge) {
+    const passed = data.judge.passed;
+    const color = passed ? 'var(--green)' : 'var(--yellow)';
+    html += `<div class="eval-card" style="border-left:3px solid ${color}">
+      <div class="eval-point" style="color:${color}">${passed ? '✅ 重讲通过' : '⚠️ 还差一点'}</div>
+      <div class="eval-detail">${data.judge.feedback}</div>
+    </div>`;
+  }
+
+  html += '<div class="analogy-options">';
+  
+  if (data.analogies) {
+    data.analogies.forEach((a, i) => {
+      html += `<div class="analogy-card" id="analogy-${i}" onclick="selectAnalogy(${i})">
+        <div class="analogy-tag">${a.tag}</div>
+        <h4>${a.title}</h4>
+        <p>${a.description}</p>
+        <div style="margin-top:8px;font-size:0.85rem">
+          <span style="color:var(--green)">${a.works}</span><br>
+          <span style="color:var(--red)">${a.fails}</span>
+        </div>
+      </div>`;
+    });
+  }
+  
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+function selectAnalogy(idx) {
+  state.analogyChoice = idx;
+  document.querySelectorAll('.analogy-card').forEach((c, i) => {
+    c.classList.toggle('selected', i === idx);
+  });
+  const btn = document.getElementById('analogyConfirm');
+  btn.style.display = 'block';
+  btn.disabled = false;
+}
+
+// ===== Step 4 → 5: Analogy re-explain =====
+function submitAnalogyChoice() {
+  if (state.analogyChoice < 0) { showToast('选一个类比', true); return; }
+  showStep('step-analogy-test');
+  setProgress('analogy-test', 4);
+  setConceptTag('5');
+  
+  const chosen = state.analogies[state.analogyChoice];
+  const content = document.getElementById('analogyBreakdownContent');
+  content.innerHTML = `<div class="ai-response">
+    <div class="analogy-tag">${chosen.tag} · 你选的类比</div>
+    <h4 style="font-size:1.1rem;margin:8px 0">${chosen.title}</h4>
+    <p>${chosen.description}</p>
+    <div class="analogy-breakdown">
+      <div class="works">${chosen.works}</div>
+      <div class="fails" style="margin-top:6px">${chosen.fails}</div>
+    </div>
+    <div class="hint-text" style="margin-top:12px">记住失效点——现在用这个类比重讲一遍「${state.concept}」</div>
+  </div>`;
+}
+
+// ===== Step 5 → 6: Analogy re-explain judgment + Summary =====
+async function submitAnalogyReexplain() {
+  const text = document.getElementById('analogyReexplainText').value.trim();
+  if (!text || text.length < 5) { showToast('写两句再交', true); return; }
+  state.analogyReexplain = text;
+  showStep('step-summary');
+  setProgress('summary', 5);
+  setConceptTag('6');
+  
+  // Judge in background (don't block)
+  const chosen = state.analogies[state.analogyChoice];
+  const sys = `用户用「${chosen.title}」这个类比重讲了「${state.concept}」。判断是否通过。
+返回JSON：{"passed": true/false, "feedback": "具体反馈"}`;
+  
+  try {
+    const result = await callAPI(sys, `用户的类比重讲：\n${text}`);
+    let parsed;
+    try {
+      const clean = result.replace(/```json|```/g, '').trim();
+      parsed = JSON.parse(clean);
+    } catch(e) {
+      const match = result.match(/\{[\s\S]*\}/);
+      if (match) parsed = JSON.parse(match[0]);
+      else throw e;
+    }
+    state.analogyReexplainJudge = parsed;
+  } catch(e) {
+    state.analogyReexplainJudge = { passed: null, feedback: '判定失败：' + e.message };
+  }
+}
+
+// ===== Step 6 → 7: Summary + Report =====
+async function submitSummary() {
+  const text = document.getElementById('summaryText').value.trim();
+  if (!text || text.length < 3) { showToast('写一句总结', true); return; }
+  state.summary = text;
+  
+  // Judge summary in background
+  const sys = `用户写了一句话总结「${state.concept}」。判断是否抓住核心。
+返回JSON：{"captured": true/false, "feedback": "具体反馈"}`;
+  
+  try {
+    const result = await callAPI(sys, `用户的总结：${text}`);
+    let parsed;
+    try {
+      const clean = result.replace(/```json|```/g, '').trim();
+      parsed = JSON.parse(clean);
+    } catch(e) {
+      const match = result.match(/\{[\s\S]*\}/);
+      if (match) parsed = JSON.parse(match[0]);
+      else throw e;
+    }
+    state.summaryJudge = parsed;
+  } catch(e) {
+    state.summaryJudge = { captured: null, feedback: '判定失败' };
+  }
+  
+  renderReport();
+  showStep('step-report');
+}
+
+function renderReport() {
+  const el = document.getElementById('reportContent');
+  
+  // Calculate score
+  let correct = 0, vague = 0, wrong = 0;
+  if (state.evalResult?.items) {
+    state.evalResult.items.forEach(it => {
+      if (it.mark === '✅') correct++;
+      else if (it.mark === '⚠️') vague++;
+      else if (it.mark === '❌') wrong++;
+    });
+  }
+  
+  let scoreClass = 'score-green', scoreText = '过关';
+  if (wrong > correct) { scoreClass = 'score-red'; scoreText = '得补课'; }
+  else if (vague >= correct || wrong > 0) { scoreClass = 'score-yellow'; scoreText = '有点虚'; }
+  
+  const chosen = state.analogies?.[state.analogyChoice];
+  const reexplainPassed = state.reexplainJudge?.passed;
+  const analogyPassed = state.analogyReexplainJudge?.passed;
+  const summaryCaptured = state.summaryJudge?.captured;
+  
+  let html = `<div class="report">
+    <div class="report-header">
+      <div class="report-title">费曼体检报告</div>
+      <div class="report-concept">${state.concept}</div>
+    </div>
+    
+    <div class="report-section">
+      <div class="report-section-title">总体评估</div>
+      <div class="report-section-content">
+        <span class="report-score ${scoreClass}">${scoreText}</span>
+        <div style="margin-top:8px;color:var(--text-dim);font-size:0.9rem">
+          讲对 ${correct} · 含糊 ${vague} · 讲错 ${wrong}
+        </div>
+      </div>
+    </div>`;
+  
+  // Evaluation items
+  if (state.evalResult?.items?.length) {
+    html += `<div class="report-section">
+      <div class="report-section-title">逐点判定</div>`;
+    state.evalResult.items.forEach(it => {
+      html += `<div style="margin-bottom:8px">
+        <span class="eval-mark">${it.mark}</span><span class="eval-confidence">${it.confidence||''}</span>
+        <strong>${it.point}</strong>
+        <div style="color:var(--text-dim);font-size:0.88rem;margin-left:28px">${it.detail}</div>
+      </div>`;
+    });
+    html += '</div>';
+  }
+  
+  // Biggest gap
+  if (state.evalResult?.biggest_gap) {
+    html += `<div class="report-section">
+      <div class="report-section-title">最大缺口</div>
+      <div class="report-section-content">${state.evalResult.biggest_gap}</div>
+    </div>`;
+  }
+  
+  // Re-explain judgment
+  if (state.reexplainJudge) {
+    const color = state.reexplainJudge.passed ? 'var(--green)' : 'var(--yellow)';
+    html += `<div class="report-section">
+      <div class="report-section-title">补漏后重讲</div>
+      <div class="report-section-content">
+        <span style="color:${color};font-weight:600">${state.reexplainJudge.passed ? '✅ 通过' : '⚠️ 还差一点'}</span>
+        <div style="color:var(--text-dim);margin-top:4px">${state.reexplainJudge.feedback}</div>
+      </div>
+    </div>`;
+  }
+  
+  // Analogy
+  if (chosen) {
+    html += `<div class="report-section">
+      <div class="report-section-title">选择的类比</div>
+      <div class="report-section-content">
+        <strong>${chosen.title}</strong>（${chosen.tag}）
+        <div style="margin-top:4px;color:var(--text-dim)">${chosen.description}</div>
+        <div style="margin-top:6px;font-size:0.88rem">
+          <span style="color:var(--green)">${chosen.works}</span><br>
+          <span style="color:var(--red)">${chosen.fails}</span>
+        </div>
+      </div>`;
+    if (state.analogyReexplainJudge) {
+      const color = state.analogyReexplainJudge.passed ? 'var(--green)' : 'var(--yellow)';
+      html += `<div style="margin-top:8px"><span style="color:${color};font-weight:600">类比重讲：${state.analogyReexplainJudge.passed ? '✅ 通过' : '⚠️ 还差一点'}</span><div style="color:var(--text-dim);margin-top:4px">${state.analogyReexplainJudge.feedback}</div></div>`;
+    }
+    html += '</div>';
+  }
+  
+  // Summary
+  html += `<div class="report-section">
+    <div class="report-section-title">一句话总结</div>
+    <div class="report-section-content" style="font-size:1.05rem;font-weight:600">"${state.summary}"</div>`;
+  if (state.summaryJudge) {
+    const color = state.summaryJudge.captured ? 'var(--green)' : 'var(--yellow)';
+    html += `<div style="margin-top:6px"><span style="color:${color};font-weight:600">${state.summaryJudge.captured ? '✅ 抓住核心' : '⚠️ 还差点意思'}</span><div style="color:var(--text-dim);margin-top:4px">${state.summaryJudge.feedback}</div></div>`;
+  }
+  html += '</div>';
+  
+  // Advice
+  html += `<div class="report-section">
+    <div class="report-section-title">建议</div>
+    <div class="report-section-content" style="color:var(--text-dim)">
+      三天后试着不看任何材料再讲一遍「${state.concept}」——讲得出来才算真记住。
+    </div>
+  </div>`;
+  
+  html += '</div>';
+  
+  // Actions
+  html += `<div class="report-actions">
+    <button class="btn-secondary" onclick="restart()">再测一个</button>
+    <button class="btn-secondary" onclick="shareReport()">分享报告</button>
+  </div>`;
+  
+  el.innerHTML = html;
+}
+
+function restart() {
+  // Reset state
+  Object.keys(state).forEach(k => {
+    if (k === 'concept') state[k] = '';
+    else if (k === 'analogyChoice') state[k] = -1;
+    else state[k] = null;
+    if (typeof state[k] === 'string') state[k] = '';
+  });
+  // Clear inputs
+  document.querySelectorAll('textarea, input[type="text"]').forEach(el => {
+    if (el.id !== 'apiBase' && el.id !== 'apiKey' && el.id !== 'apiModel')
+      el.value = '';
+  });
+  showStep('step-hook');
+}
+
+function shareReport() {
+  // Generate text report
+  let correct = 0, vague = 0, wrong = 0;
+  if (state.evalResult?.items) {
+    state.evalResult.items.forEach(it => {
+      if (it.mark === '✅') correct++;
+      else if (it.mark === '⚠️') vague++;
+      else if (it.mark === '❌') wrong++;
+    });
+  }
+  const chosen = state.analogies?.[state.analogyChoice];
+  let text = `费曼体检报告：${state.concept}\n`;
+  text += `讲对 ${correct} · 含糊 ${vague} · 讲错 ${wrong}\n`;
+  if (state.evalResult?.biggest_gap) text += `最大缺口：${state.evalResult.biggest_gap}\n`;
+  if (chosen) text += `类比：${chosen.title}（${chosen.tag}）\n`;
+  if (state.summary) text += `我的总结：${state.summary}\n`;
+  text += `\n——「你确定你懂？」费曼学习法体检`;
+  
+  if (navigator.share) {
+    navigator.share({ title: '费曼体检报告', text });
+  } else {
+    navigator.clipboard.writeText(text).then(() => {
+      showToast('报告已复制到剪贴板');
+    }).catch(() => {
+      showToast('复制失败，请手动选择', true);
+    });
+  }
+}
+</script>
+</body>
+</html>
